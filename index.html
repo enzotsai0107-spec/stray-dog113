@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>台灣遊蕩犬分析</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: "Microsoft JhengHei", sans-serif; line-height: 1.6; color: #333; max-width: 1000px; margin: 0 auto; padding: 20px; background-color: #f4f4f9; }
+        header { text-align: center; margin-bottom: 40px; background: #fff; padding: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .section { background: #fff; padding: 25px; margin-bottom: 30px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        h1 { color: #2c3e50; }
+        .author { color: #7f8c8d; font-size: 0.9em; }
+        .chart-container { position: relative; height: 500px; width: 100%; }
+        .analysis-box { background: #eef2f3; padding: 15px; border-left: 5px solid #3498db; margin-top: 20px; font-size: 0.95em; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>台灣遊蕩犬分析</h1>
+    <p class="author">作者：蔡楚韻</p>
+    <div class="preface">
+        <h3>前言</h3>
+        <p>本網頁旨在分析台灣遊蕩犬的分佈現況，透過數據視覺化喚起大眾對動物福利與公共安全的關注。根據農業部「動物保護資訊網」最新公佈之「113年各縣市遊蕩犬估計數調查結果」[1]，全國遊蕩犬總數估計為 141,584 隻 [2]。這些數據不僅反映了流浪動物的生存壓力，也為各級政府在資源配置、絕育政策及收容管理上提供重要參考科學依據 [1, 2]。</p>
+    </div>
+</header>
+
+<div class="section">
+    <h2>113 年各縣市遊蕩犬估計數 (總量)</h2>
+    <div class="chart-container">
+        <canvas id="mapChart"></canvas>
+    </div>
+    <div class="analysis-box">
+        <strong>關鍵數字分析：</strong> 全國遊蕩犬總數達 141,584 隻 [2]。其中**臺南市 (19,990 隻)**與**嘉義縣 (16,944 隻)**數量最高，佔全國總量四分之一以上，顯示中南部地區面臨較大的管理壓力 [1, 2]。
+    </div>
+</div>
+
+<div class="section">
+    <h2>各縣市每百人遊蕩犬數 (密度排序)</h2>
+    <div class="chart-container">
+        <canvas id="barChart"></canvas>
+    </div>
+    <div class="analysis-box">
+        <strong>關鍵數字分析：</strong> 密度最高前三名為**臺東縣 (4.04)**、嘉義縣 (3.50) 與花蓮縣 (2.20) [2]。對比新北市雖人口最多，但密度僅 0.25 [1]，顯示偏鄉或低人口密度地區的遊蕩犬與人的接觸比例遠高於都會區 [1, 2]。
+    </div>
+</div>
+
+<script>
+    const rawData = [
+        {name: '新北市', pop: 4041120, dogs: 9982, per100: 0.25},
+        {name: '臺北市', pop: 2511886, dogs: 1908, per100: 0.08},
+        {name: '臺中市', pop: 2845909, dogs: 8542, per100: 0.30},
+        {name: '臺南市', pop: 1859946, dogs: 19990, per100: 1.07},
+        {name: '高雄市', pop: 2737941, dogs: 10200, per100: 0.37},
+        {name: '桃園市', pop: 2317445, dogs: 7893, per100: 0.34},
+        {name: '宜蘭縣', pop: 449890, dogs: 1630, per100: 0.36},
+        {name: '新竹縣', pop: 589289, dogs: 2396, per100: 0.41},
+        {name: '苗栗縣', pop: 534575, dogs: 7403, per100: 1.38},
+        {name: '彰化縣', pop: 1239048, dogs: 9313, per100: 0.75},
+        {name: '南投縣', pop: 477094, dogs: 9644, per100: 2.02},
+        {name: '雲林縣', pop: 659468, dogs: 4934, per100: 0.75},
+        {name: '嘉義縣', pop: 484560, dogs: 16944, per100: 3.50},
+        {name: '屏東縣', pop: 794997, dogs: 10024, per100: 1.26},
+        {name: '臺東縣', pop: 211544, dogs: 8551, per100: 4.04},
+        {name: '花蓮縣', pop: 317489, dogs: 6983, per100: 2.20},
+        {name: '澎湖縣', pop: 107739, dogs: 520, per100: 0.48},
+        {name: '基隆市', pop: 362255, dogs: 3112, per100: 0.86},
+        {name: '新竹市', pop: 456475, dogs: 516, per100: 0.11},
+        {name: '嘉義市', pop: 263584, dogs: 906, per100: 0.34},
+        {name: '金門縣', pop: 144149, dogs: 167, per100: 0.12},
+        {name: '連江縣', pop: 14039, dogs: 26, per100: 0.19}
+    ];
+
+    // 圖表 1: 估計數 (泡泡大小與顏色模擬地圖熱度)
+    const ctxMap = document.getElementById('mapChart').getContext('2d');
+    new Chart(ctxMap, {
+        type: 'bar',
+        data: {
+            labels: rawData.map(d => d.name),
+            datasets: [{
+                label: '113年遊蕩犬估計數',
+                data: rawData.map(d => d.dogs),
+                backgroundColor: rawData.map(d => `rgba(255, ${200 - (d.dogs/100)}, 0, 0.7)`),
+                borderWidth: 1
+            }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { tooltip: { callbacks: { label: (c) => ` 數量: ${c.raw} 隻` } } } }
+    });
+
+    // 圖表 2: 每百人密度 (高到低排序)
+    const sortedData = [...rawData].sort((a, b) => b.per100 - a.per100);
+    const ctxBar = document.getElementById('barChart').getContext('2d');
+    new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+            labels: sortedData.map(d => d.name),
+            datasets: [{
+                label: '每百人遊蕩犬數',
+                data: sortedData.map(d => d.per100),
+                backgroundColor: sortedData.map(d => `rgba(54, 162, 235, ${0.3 + (d.per100/4)})`),
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: { 
+            indexAxis: 'y', 
+            responsive: true, 
+            maintainAspectRatio: false,
+            plugins: { tooltip: { callbacks: { label: (c) => ` 密度: ${c.raw} (每百人)` } } }
+        }
+    });
+</script>
+
+</body>
+</html>
